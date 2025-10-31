@@ -10,8 +10,8 @@ export default function NoticeBanner(): JSX.Element {
         fontSize: '0.95rem',
       }}
     >
-      Uses optional Azure Document Intelligence via a user-provided proxy for on-demand parsing only. No training occurs on user
-      data. When no proxy is set, parsing happens locally in your browser.
+      This tool processes documents via <strong>Microsoft Azure Document Intelligence</strong> for text extraction only.{' '}
+      <strong>No training occurs on user data.</strong> Data is handled transiently for session-based calculation.
     </div>
   );
 }

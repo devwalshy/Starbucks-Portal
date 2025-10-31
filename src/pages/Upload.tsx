@@ -5,6 +5,7 @@ import { parsePdf } from '../lib/parsePdf';
 import { parseCsv } from '../lib/parseCsv';
 import { loadPartners, savePartners, loadSettings } from '../lib/storage';
 import { parseWithAzure } from '../lib/azureProxy';
+import { parseWithAzureSDK } from '../lib/azureDocIntel';
 
 function createRowId(name: string, index: number): string {
   return `${name}-${index}-${Date.now()}`;
@@ -32,6 +33,9 @@ export default function Upload(): JSX.Element {
   const [error, setError] = useState<string | null>(null);
   const [isParsing, setParsing] = useState(false);
   const { azureProxyUrl } = loadSettings();
+  const hasAzureSDK = 
+    !!import.meta.env.VITE_AZURE_DOCUMENT_INTELLIGENCE_KEY && 
+    !!import.meta.env.VITE_AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT;
 
   const handleFile = useCallback((selected: File) => {
     setFile(selected);
@@ -91,6 +95,26 @@ export default function Upload(): JSX.Element {
     }
   }, [file, save]);
 
+  const parseViaAzureSDK = useCallback(async () => {
+    if (!file) {
+      setError('Select a file before parsing with Azure SDK.');
+      return;
+    }
+    setParsing(true);
+    setError(null);
+    try {
+      const { partners, meta } = await parseWithAzureSDK(file);
+      const parsedRows = partnersToRows(partners);
+      setRows(parsedRows);
+      const sourceLabel = meta.source === 'mock' ? ' (mock data)' : '';
+      save(parsedRows, `Received ${parsedRows.length} partners from Azure Document Intelligence${sourceLabel}`);
+    } catch (sdkError) {
+      setError(sdkError instanceof Error ? sdkError.message : 'Azure SDK parsing failed.');
+    } finally {
+      setParsing(false);
+    }
+  }, [file, save]);
+
   const handleRowChange = useCallback(
     (id: string, field: 'name' | 'hours', value: string) => {
       setRows((current) => {
@@ -142,15 +166,26 @@ export default function Upload(): JSX.Element {
           <button className="primary-button" type="button" onClick={parseLocally} disabled={isParsing}>
             Parse locally (recommended)
           </button>
-          <button
-            className="secondary-button"
-            type="button"
-            onClick={parseViaAzure}
-            disabled={!azureProxyUrl || isParsing}
-            title={azureProxyUrl ? undefined : 'Add an Azure proxy URL in Settings'}
-          >
-            Parse with Azure (via proxy)
-          </button>
+          {hasAzureSDK && (
+            <button
+              className="secondary-button"
+              type="button"
+              onClick={parseViaAzureSDK}
+              disabled={isParsing}
+            >
+              Parse with Azure SDK
+            </button>
+          )}
+          {azureProxyUrl && (
+            <button
+              className="secondary-button"
+              type="button"
+              onClick={parseViaAzure}
+              disabled={isParsing}
+            >
+              Parse with Azure (via proxy)
+            </button>
+          )}
           <button className="secondary-button" type="button" onClick={addRow}>
             Add partner
           </button>
