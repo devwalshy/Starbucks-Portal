@@ -1,0 +1,1 @@
+This app processes tip data client-side by default. When configured, an optional user-provided proxy can relay documents to Azure Document Intelligence. No data is stored or trained on by the maintainers.
